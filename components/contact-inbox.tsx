@@ -18,7 +18,8 @@ export function ContactInbox({
 
   const loadSubmissions = useCallback(async () => {
     try {
-      const response = await fetch("/api/contact");
+      // Host view: full records (name, email, message).
+      const response = await fetch("/api/contact?view=host");
       const body = await response.json().catch(() => null);
       if (response.ok && Array.isArray(body)) {
         setSubmissions(body);

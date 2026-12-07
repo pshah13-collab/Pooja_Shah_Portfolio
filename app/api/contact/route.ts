@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { respond } from "@/lib/logger";
-import { appendSubmission, readSubmissions } from "@/lib/submissions";
+import {
+  appendSubmission,
+  readPublicSubmissions,
+  readSubmissions,
+} from "@/lib/submissions";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -96,6 +100,13 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const startedAt = Date.now();
-  const submissions = await readSubmissions();
+  // Public list: message/status only, no visitor identity. The host view
+  // (?view=host, used by the admin inbox) gets the full records.
+  if (new URL(request.url).searchParams.get("view") === "host") {
+    const submissions = await readSubmissions();
+    return respond(request, NextResponse.json(submissions), startedAt);
+  }
+
+  const submissions = await readPublicSubmissions();
   return respond(request, NextResponse.json(submissions), startedAt);
 }

@@ -24,6 +24,14 @@ export type SubmissionInput = {
   message: string;
 };
 
+// What public listings may show: the message and triage state, but never
+// who sent it.
+export type PublicSubmission = {
+  message: string;
+  status: SubmissionStatus;
+  submittedAt: string;
+};
+
 const submissionInclude = {
   visitor: true,
 } satisfies Prisma.SubmissionInclude;
@@ -52,6 +60,18 @@ export async function readSubmissions(): Promise<Submission[]> {
     include: submissionInclude,
   });
   return rows.map(toSubmission);
+}
+
+export async function readPublicSubmissions(): Promise<PublicSubmission[]> {
+  const rows = await prisma.submission.findMany({
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { message: true, status: true, createdAt: true },
+  });
+  return rows.map((row) => ({
+    message: row.message,
+    status: row.status,
+    submittedAt: row.createdAt.toISOString(),
+  }));
 }
 
 export async function appendSubmission(
