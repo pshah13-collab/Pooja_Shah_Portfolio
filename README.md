@@ -31,6 +31,25 @@ docker compose up --build   # app on http://localhost:3001, db on localhost:5433
 
 The `db` service reuses the same project volume (`my-portfolio_portfolio_pgdata`), so data written through the dev server and the containerized app is one and the same, and it survives `docker compose down`/`up` cycles.
 
+### Environment variables and local URLs
+
+The only required environment variable is `DATABASE_URL` — the PostgreSQL connection string read by `prisma7.config.ts` (CLI/migrations) and `lib/prisma.ts` (the app). `.env.example` carries the safe local value:
+
+| Variable | Purpose | Safe local value |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string (app + Prisma CLI) | `postgresql://portfolio:portfolio@localhost:5433/portfolio?schema=public` |
+
+Its `portfolio:portfolio` credentials and `portfolio` database name must match the `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` values in `docker-compose.yml`; `5433` is the host port published there. Inside the compose stack the app instead connects to `postgresql://portfolio:portfolio@db:5432/portfolio` — the service hostname `db` on Postgres's internal port — which is why no `.env` is needed in containers.
+
+Local access points:
+
+| What | URL |
+| --- | --- |
+| Dev server (`npm run dev`) | http://localhost:3000 |
+| Production build (`npm run start`) | http://localhost:3000 |
+| Containerized app (`docker compose up`) | http://localhost:3001 |
+| PostgreSQL (host tools, e.g. psql/TablePlus) | `localhost:5433` |
+
 ### Seed data
 
 `npm run db:seed` fills every model with working examples so no page starts empty:
