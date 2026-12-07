@@ -43,8 +43,12 @@ export async function PUT(request: Request, { params }: Params) {
     ), startedAt);
   }
 
-  const visitorCode =
-    typeof fields.code === "string" ? fields.code.trim() : "";
+  // Visitor capability: the booking code may arrive in the body or the query
+  // string (the scheduler's reschedule/cancel flow uses ?code=). Both are
+  // checked the same way DELETE does; no code at all means the host path.
+  const queryCode = new URL(request.url).searchParams.get("code") ?? "";
+  const bodyCode = typeof fields.code === "string" ? fields.code.trim() : "";
+  const visitorCode = bodyCode || queryCode.trim();
 
   if (visitorCode) {
     if (visitorCode.toUpperCase() !== booking.code.toUpperCase()) {

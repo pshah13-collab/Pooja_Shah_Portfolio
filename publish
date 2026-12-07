@@ -1,0 +1,16 @@
+#!/bin/sh
+# Publish content updates: commit blog/project changes and push — Vercel
+# auto-deploys from the connected branch.
+set -e
+cd "$(dirname "$0")"
+
+git add data/blogs.json data/projects.json
+
+if git diff --cached --quiet; then
+  echo "nothing to publish — content unchanged."
+  exit 0
+fi
+
+git commit -m "Publish content updates"
+git push
+echo "pushed — Vercel will auto-deploy."
