@@ -75,10 +75,7 @@ export async function PUT(request: Request, { params }: Params) {
       }
     } catch {
       return respond(request, NextResponse.json(
-        {
-          error:
-            "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-        },
+        { error: "error: could not check that slot. please try again." },
         { status: 500 },
       ), startedAt);
     }
@@ -116,10 +113,7 @@ export async function PUT(request: Request, { params }: Params) {
     return respond(request, NextResponse.json(updated), startedAt);
   } catch {
     return respond(request, NextResponse.json(
-      {
-        error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-      },
+      { error: "error: could not save the booking. please try again." },
       { status: 500 },
     ), startedAt);
   }
@@ -151,10 +145,7 @@ export async function DELETE(request: Request, { params }: Params) {
     return respond(request, NextResponse.json({ ok: true, id }), startedAt);
   } catch {
     return respond(request, NextResponse.json(
-      {
-        error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-      },
+      { error: "error: could not delete the booking. please try again." },
       { status: 500 },
     ), startedAt);
   }

@@ -58,10 +58,7 @@ export async function PUT(request: Request, { params }: Params) {
     return respond(request, NextResponse.json(updated), startedAt);
   } catch {
     return respond(request, NextResponse.json(
-      {
-        error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-      },
+      { error: "error: could not save the message. please try again." },
       { status: 500 },
     ), startedAt);
   }
@@ -81,10 +78,7 @@ export async function DELETE(_request: Request, { params }: Params) {
     return respond(_request, NextResponse.json({ ok: true, id }), startedAt);
   } catch {
     return respond(_request, NextResponse.json(
-      {
-        error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-      },
+      { error: "error: could not delete the message. please try again." },
       { status: 500 },
     ), startedAt);
   }

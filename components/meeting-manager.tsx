@@ -265,7 +265,9 @@ export function MeetingManager({
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p>
-                    <span className="text-accent-bright">{booking.name}</span>
+                    <span className="text-accent-bright">
+                      {booking.visitor.name}
+                    </span>
                     {booking.company ? (
                       <span className="text-foreground/50">
                         {" "}
@@ -273,7 +275,7 @@ export function MeetingManager({
                       </span>
                     ) : null}{" "}
                     <span className="text-foreground/50">
-                      &lt;{booking.email}&gt;
+                      &lt;{booking.visitor.email}&gt;
                     </span>
                   </p>
                   <span
@@ -289,13 +291,15 @@ export function MeetingManager({
                   </span>
                 </div>
                 <p className="mt-1 text-foreground/70">{booking.topic}</p>
-                {booking.questions && (
+                {booking.askedQuestions.length > 0 && (
                   <div className="mt-2 rounded-md border border-accent/15 bg-black/40 px-3 py-2">
                     <p className="text-xs tracking-widest text-accent uppercase">
                       their questions
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-foreground/70">
-                      {booking.questions}
+                      {booking.askedQuestions
+                        .map((q) => `- ${q.text}`)
+                        .join("\n")}
                     </p>
                   </div>
                 )}

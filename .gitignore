@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +44,5 @@ data/submissions.json
 data/bookings.json
 data/availability.json
 data/logs.json
+
+/lib/generated/prisma

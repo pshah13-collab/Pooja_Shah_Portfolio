@@ -123,10 +123,10 @@ export function ContactInbox({
                       -rw-r--r--
                     </span>{" "}
                     <span className="text-accent-bright">
-                      {submission.name}
+                      {submission.visitor.name}
                     </span>{" "}
                     <span className="text-foreground/50">
-                      &lt;{submission.email}&gt;
+                      &lt;{submission.visitor.email}&gt;
                     </span>
                   </p>
                   <span

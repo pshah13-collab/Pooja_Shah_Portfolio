@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Cmd } from "@/components/cmd";
 import { MeetNotepad } from "@/components/meet-notepad";
 import { MeetScheduler } from "@/components/meet-scheduler";
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
 };
 
 async function MeetSection() {
+  // Bookings live in Postgres now — always render per request.
+  await connection();
   const [bookings, availability] = await Promise.all([
     readBookings(),
     readAvailability(),

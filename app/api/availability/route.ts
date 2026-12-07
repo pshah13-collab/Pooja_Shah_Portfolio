@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     return respond(request, NextResponse.json(
       {
         error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
+          "error: could not save the blocked day. please try again.",
       },
       { status: 500 },
     ), startedAt);
@@ -111,7 +111,7 @@ export async function DELETE(request: Request) {
     return respond(request, NextResponse.json(
       {
         error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
+          "error: could not save the blocked day. please try again.",
       },
       { status: 500 },
     ), startedAt);

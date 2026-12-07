@@ -35,29 +35,6 @@ function cleanField(
   return { ok: true, text };
 }
 
-function publicBooking(booking: {
-  id: string;
-  name: string;
-  email: string;
-  company?: string;
-  topic: string;
-  questions?: string;
-  slot: string;
-  status: string;
-  createdAt: string;
-}) {
-  return {
-    id: booking.id,
-    name: booking.name,
-    company: booking.company,
-    topic: booking.topic,
-    questions: booking.questions,
-    slot: booking.slot,
-    status: booking.status,
-    createdAt: booking.createdAt,
-  };
-}
-
 export async function GET(request: Request) {
   const startedAt = Date.now();
   const code = new URL(request.url).searchParams.get("code");
@@ -74,7 +51,7 @@ export async function GET(request: Request) {
   }
 
   const bookings = await readBookings();
-  return respond(request, NextResponse.json(bookings.map(publicBooking)), startedAt);
+  return respond(request, NextResponse.json(bookings), startedAt);
 }
 
 export async function POST(request: Request) {
@@ -192,10 +169,7 @@ export async function POST(request: Request) {
     return respond(request, NextResponse.json(booking, { status: 201 }), startedAt);
   } catch {
     return respond(request, NextResponse.json(
-      {
-        error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-      },
+      { error: "error: could not save the booking. please try again." },
       { status: 500 },
     ), startedAt);
   }

@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingStatus {
+  requested
+  confirmed
+  declined
+}
+
+enum SubmissionStatus {
+  new
+  responded
+}
+
+// A person who booked a coffee chat. Found via the email they gave when
+// booking; one visitor can have many bookings over time.
+model Visitor {
+  id          String       @id @default(cuid())
+  name        String
+  email       String       @unique
+  bookings    Booking[]
+  submissions Submission[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+// One coffee-chat request, identified by the code the visitor uses to
+// reschedule or cancel. Who booked it lives on the related Visitor; what
+// they asked lives on the related Question rows.
+model Booking {
+  id             String        @id @default(cuid())
+  code           String        @unique
+  company        String?
+  topic          String
+  slot           DateTime
+  status         BookingStatus @default(requested)
+  // Many-to-one: every booking belongs to exactly one visitor (required FK).
+  // A visitor with bookings cannot be deleted (RESTRICT) — remove their
+  // bookings first. One visitor has many bookings.
+  visitor        Visitor       @relation(fields: [visitorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  visitorId      String
+  askedQuestions Question[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([visitorId])
+  @@index([slot])
+}
+
+// A single question the visitor asked (parsed from the booking draft).
+model Question {
+  id        String   @id @default(cuid())
+  text      String
+  // Many-to-one: every question is asked within exactly one booking
+  // (required FK). Deleting the booking deletes its questions (CASCADE).
+  // One booking has many questions.
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  bookingId String
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+// A contact-form message from a visitor. Who sent it lives on the related
+// Visitor row (found via email, same as bookings).
+model Submission {
+  id        String           @id @default(cuid())
+  message   String
+  status    SubmissionStatus @default(new)
+  // Many-to-one: every submission is sent by exactly one visitor (required
+  // FK). A visitor with submissions cannot be deleted (RESTRICT).
+  visitor   Visitor          @relation(fields: [visitorId], references: [id])
+  visitorId String
+  createdAt DateTime         @default(now())
+
+  @@index([visitorId])
+}
+
+// A day the host blocked off on the /meet calendar (vacation, finals…).
+model BlockedDay {
+  id        String   @id @default(cuid())
+  date      String   @unique
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

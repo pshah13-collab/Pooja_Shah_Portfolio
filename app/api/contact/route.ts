@@ -86,10 +86,7 @@ export async function POST(request: Request) {
     });
   } catch {
     return respond(request, NextResponse.json(
-      {
-        error:
-          "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
-      },
+      { error: "error: could not save the message. please try again." },
       { status: 500 },
     ), startedAt);
   }

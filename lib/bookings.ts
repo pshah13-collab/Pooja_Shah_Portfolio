@@ -1,23 +1,44 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { prisma, isPrismaError } from "@/lib/prisma";
+import { Prisma } from "@/lib/generated/prisma/client";
 
 export type BookingStatus = "requested" | "confirmed" | "declined";
 
+// Who booked — from the related Visitor row, never copied onto Booking.
+export type VisitorInfo = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+// One question the visitor asked — from the related Question rows.
+export type QuestionInfo = {
+  id: string;
+  text: string;
+  askedAt: string;
+};
+
 export type Booking = {
   id: string;
+  code: string;
+  company?: string;
+  topic: string;
+  slot: string;
+  status: BookingStatus;
+  createdAt: string;
+  visitor: VisitorInfo;
+  askedQuestions: QuestionInfo[];
+};
+
+// What the booking form collects. name/email create or update the Visitor;
+// the questions draft is parsed into individual Question rows.
+export type BookingInput = {
   name: string;
   email: string;
   company?: string;
   topic: string;
   questions?: string;
   slot: string;
-  code: string;
-  status: BookingStatus;
-  createdAt: string;
 };
-
-const dataDir = path.join(process.cwd(), "data");
-const filePath = path.join(dataDir, "bookings.json");
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -28,82 +49,147 @@ export function generateCode(): string {
   );
 }
 
-export async function readBookings(): Promise<Booking[]> {
-  try {
-    const raw = await readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+const bookingInclude = {
+  visitor: true,
+  askedQuestions: { orderBy: { createdAt: "asc" as const } },
+} satisfies Prisma.BookingInclude;
+
+type BookingRow = Prisma.BookingGetPayload<{
+  include: { visitor: true; askedQuestions: true };
+}>;
+
+function toBooking(row: BookingRow): Booking {
+  return {
+    id: row.id,
+    code: row.code,
+    company: row.company ?? undefined,
+    topic: row.topic,
+    slot: row.slot.toISOString(),
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    visitor: {
+      id: row.visitor.id,
+      name: row.visitor.name,
+      email: row.visitor.email,
+    },
+    askedQuestions: row.askedQuestions.map((q) => ({
+      id: q.id,
+      text: q.text,
+      askedAt: q.createdAt.toISOString(),
+    })),
+  };
+}
+
+/** "- question" draft lines → individual question texts. */
+function parseQuestionDraft(draft?: string): string[] {
+  if (!draft) return [];
+  const seen = new Set<string>();
+  const questions: string[] = [];
+  for (const line of draft.split(/\r?\n/)) {
+    const text = line.replace(/^\s*(?:[-*•+]|\d+[.)])\s+/, "").trim();
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    questions.push(text);
   }
+  return questions;
+}
+
+export async function readBookings(): Promise<Booking[]> {
+  const rows = await prisma.booking.findMany({
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    include: bookingInclude,
+  });
+  return rows.map(toBooking);
 }
 
 export async function getBookingByCode(code: string): Promise<Booking | undefined> {
-  return (await readBookings()).find(
-    (b) => b.code.toUpperCase() === code.toUpperCase(),
-  );
+  const row = await prisma.booking.findFirst({
+    where: { code: { equals: code.trim(), mode: "insensitive" } },
+    include: bookingInclude,
+  });
+  return row ? toBooking(row) : undefined;
 }
 
 export async function isSlotTaken(slot: string, ignoreId?: string): Promise<boolean> {
-  return (await readBookings()).some(
-    (b) =>
-      b.slot === slot && b.status !== "declined" && b.id !== ignoreId,
-  );
+  const count = await prisma.booking.count({
+    where: {
+      slot: new Date(slot),
+      status: { not: "declined" },
+      ...(ignoreId ? { id: { not: ignoreId } } : {}),
+    },
+  });
+  return count > 0;
 }
 
-export async function appendBooking(
-  input: Omit<Booking, "id" | "code" | "status" | "createdAt">,
-): Promise<Booking> {
-  const booking: Booking = {
-    id: crypto.randomUUID(),
-    code: generateCode(),
-    status: "requested",
-    createdAt: new Date().toISOString(),
-    ...input,
-  };
+export async function appendBooking(input: BookingInput): Promise<Booking> {
+  const questions = parseQuestionDraft(input.questions);
 
-  await mkdir(dataDir, { recursive: true });
-  await writeFile(
-    filePath,
-    JSON.stringify([...(await readBookings()), booking], null, 2) + "\n",
-    "utf8",
-  );
+  // Codes are random; retry if one collides with an existing booking.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const row = await prisma.$transaction(async (tx) => {
+        // One visitor per email; keep their name up to date.
+        const visitor = await tx.visitor.upsert({
+          where: { email: input.email.toLowerCase() },
+          create: { email: input.email.toLowerCase(), name: input.name },
+          update: { name: input.name },
+        });
 
-  return booking;
+        return tx.booking.create({
+          data: {
+            code: generateCode(),
+            company: input.company,
+            topic: input.topic,
+            slot: new Date(input.slot),
+            visitorId: visitor.id,
+            ...(questions.length > 0
+              ? {
+                  askedQuestions: {
+                    create: questions.map((text) => ({ text })),
+                  },
+                }
+              : {}),
+          },
+          include: bookingInclude,
+        });
+      });
+      return toBooking(row);
+    } catch (error) {
+      if (!isPrismaError(error, "P2002") || attempt === 2) throw error;
+    }
+  }
+
+  throw new Error("could not generate a unique booking code");
 }
 
 export async function updateBooking(
   id: string,
-  patch: Partial<Omit<Booking, "id" | "createdAt">>,
+  patch: Partial<Pick<Booking, "company" | "topic" | "slot" | "status">>,
 ): Promise<Booking | undefined> {
-  const bookings = await readBookings();
-  const index = bookings.findIndex((b) => b.id === id);
-  if (index === -1) return undefined;
-
-  const updated: Booking = { ...bookings[index], ...patch, id };
-  bookings[index] = updated;
-
-  await mkdir(dataDir, { recursive: true });
-  await writeFile(
-    filePath,
-    JSON.stringify(bookings, null, 2) + "\n",
-    "utf8",
-  );
-
-  return updated;
+  try {
+    const row = await prisma.booking.update({
+      where: { id },
+      data: {
+        ...(patch.company !== undefined ? { company: patch.company } : {}),
+        ...(patch.topic !== undefined ? { topic: patch.topic } : {}),
+        ...(patch.slot !== undefined ? { slot: new Date(patch.slot) } : {}),
+        ...(patch.status !== undefined ? { status: patch.status } : {}),
+      },
+      include: bookingInclude,
+    });
+    return toBooking(row);
+  } catch (error) {
+    if (isPrismaError(error, "P2025")) return undefined;
+    throw error;
+  }
 }
 
 export async function deleteBooking(id: string): Promise<boolean> {
-  const bookings = await readBookings();
-  const remaining = bookings.filter((b) => b.id !== id);
-  if (remaining.length === bookings.length) return false;
-
-  await mkdir(dataDir, { recursive: true });
-  await writeFile(
-    filePath,
-    JSON.stringify(remaining, null, 2) + "\n",
-    "utf8",
-  );
-
-  return true;
+  try {
+    await prisma.booking.delete({ where: { id } });
+    return true;
+  } catch (error) {
+    if (isPrismaError(error, "P2025")) return false;
+    throw error;
+  }
 }

@@ -141,7 +141,7 @@ export async function PUT(request: Request, { params }: Params) {
       NextResponse.json(
         {
           error:
-            "error: storage is not writable on this deployment (serverless hosts have a read-only filesystem).",
+            "error: could not save the blocked day. please try again.",
         },
         { status: 500 },
       ),
