@@ -5,6 +5,22 @@ export type BlockedDay = {
   note?: string;
 };
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Strict YYYY-MM-DD: rejects impossible dates like 2027-02-30 that JS
+ * Date would silently roll over into the next month. */
+export function isValidDate(value: string): boolean {
+  if (!DATE_RE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(`${value}T12:00:00`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day
+  );
+}
+
 function toBlockedDay(row: {
   date: string;
   note: string | null;

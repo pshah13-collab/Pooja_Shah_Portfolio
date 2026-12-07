@@ -2,18 +2,12 @@ import { NextResponse } from "next/server";
 import { respond } from "@/lib/logger";
 import {
   addBlockedDay,
+  isValidDate,
   readAvailability,
   removeBlockedDay,
 } from "@/lib/availability";
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_NOTE = 120;
-
-function isValidDate(value: string): boolean {
-  if (!DATE_RE.test(value)) return false;
-  const parsed = new Date(`${value}T12:00:00`);
-  return !Number.isNaN(parsed.getTime());
-}
 
 export async function GET(request: Request) {
   const startedAt = Date.now();

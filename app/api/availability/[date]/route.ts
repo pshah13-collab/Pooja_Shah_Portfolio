@@ -1,17 +1,10 @@
 import { NextResponse } from "next/server";
 import { respond } from "@/lib/logger";
-import { readAvailability, updateBlockedDay } from "@/lib/availability";
+import { isValidDate, readAvailability, updateBlockedDay } from "@/lib/availability";
 
 type Params = { params: Promise<{ date: string }> };
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_NOTE = 120;
-
-function isValidDate(value: string): boolean {
-  if (!DATE_RE.test(value)) return false;
-  const parsed = new Date(`${value}T12:00:00`);
-  return !Number.isNaN(parsed.getTime());
-}
 
 export async function PUT(request: Request, { params }: Params) {
   const { date } = await params;
