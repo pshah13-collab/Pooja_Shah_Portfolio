@@ -8,10 +8,30 @@ The whole site is styled as a shell session: dark background, monospace font (Ge
 
 ## Getting started
 
+The site's data (bookings, contact submissions, availability) lives in PostgreSQL, accessed through Prisma. A fresh clone needs its database set up before first run:
+
 ```bash
-npm install
+npm install                 # also generates the Prisma client (postinstall)
+cp .env.example .env        # DATABASE_URL points at the local Docker Postgres
+docker compose up -d        # starts Postgres 18 on localhost:5433 (first run initializes it)
+npm run db:migrate          # prisma migrate deploy — replays the checked-in migrations
+npm run db:seed             # optional: example data across every model (see "Seed data")
 npm run dev
 ```
+
+The checked-in migrations (`prisma/migrations/`) build the full schema from an empty database on their own — verified by replaying them against a virgin database and diffing the result against `prisma/schema.prisma` ("No difference detected"). No manual SQL or repair steps are ever needed.
+
+### Seed data
+
+`npm run db:seed` fills every model with working examples so no page starts empty:
+
+- **2 visitors** — Ada books coffee chats, Grace uses the contact form
+- **2 bookings** under Ada (one `confirmed`, one `requested`, both in the future so they show on `/meet`)
+- **3 questions** attached to Ada's confirmed booking
+- **2 contact submissions** under Grace (one `new`, one `responded`)
+- **1 blocked day** the scheduler greys out
+
+The seed is safe to re-run: it resets only rows marked with `@example.dev` emails (and the blocked day it owns), never real visitor data.
 
 Open [http://localhost:3000](http://localhost:3000).
 
@@ -110,11 +130,11 @@ From the browser to `data/submissions.json`:
 
 The API-backed form at `/contact-me` does the same through `POST /api/contact` from a client component.
 
-## Note on saving to JSON
+## Data storage
 
-All writes go to the server's filesystem with `node:fs/promises`, so data persists when the site runs on a machine with real storage — your laptop (`npm run dev` / `npm run start`), a VPS, or a Docker container.
+Bookings, questions, contact submissions, and blocked days are stored in PostgreSQL through Prisma (see `prisma/schema.prisma`). Each visitor record is shared between the booking and contact flows, matched by lowercased email. Deployments that need a real database set `DATABASE_URL` accordingly — on Vercel, point it at a hosted Postgres (e.g. Neon or Supabase) and run `prisma migrate deploy` once against it.
 
-This does **not** persist on Vercel or other serverless hosts: their filesystems are ephemeral/read-only. The APIs detect this and return a clear 500 explaining it instead of failing silently. Reads still work everywhere, and `console` logging still reaches Vercel's log drains. To take writes to production, swap the file helpers in `lib/` for a database.
+The request logger (`lib/logger.ts`) is the only thing still writing to the server filesystem; it appends one-line JSON entries per request and degrades gracefully on read-only serverless filesystems.
 
 ## License
 
