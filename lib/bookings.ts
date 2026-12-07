@@ -40,6 +40,12 @@ export type BookingInput = {
   slot: string;
 };
 
+// What public pages may see: only what slot math needs — no identity.
+export type PublicBooking = {
+  slot: string;
+  status: BookingStatus;
+};
+
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export function generateCode(): string {
@@ -100,6 +106,16 @@ export async function readBookings(): Promise<Booking[]> {
     include: bookingInclude,
   });
   return rows.map(toBooking);
+}
+
+export async function readPublicBookings(): Promise<PublicBooking[]> {
+  const rows = await prisma.booking.findMany({
+    select: { slot: true, status: true },
+  });
+  return rows.map((row) => ({
+    slot: row.slot.toISOString(),
+    status: row.status,
+  }));
 }
 
 export async function getBookingByCode(code: string): Promise<Booking | undefined> {

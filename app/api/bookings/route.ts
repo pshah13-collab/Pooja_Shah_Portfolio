@@ -5,6 +5,7 @@ import {
   getBookingByCode,
   isSlotTaken,
   readBookings,
+  readPublicBookings,
 } from "@/lib/bookings";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,7 +51,14 @@ export async function GET(request: Request) {
     return respond(request, NextResponse.json(booking), startedAt);
   }
 
-  const bookings = await readBookings();
+  // Public list: slot/status only, no visitor identity. The host view
+  // (?view=host, used by the admin console) gets the full records.
+  if (new URL(request.url).searchParams.get("view") === "host") {
+    const bookings = await readBookings();
+    return respond(request, NextResponse.json(bookings), startedAt);
+  }
+
+  const bookings = await readPublicBookings();
   return respond(request, NextResponse.json(bookings), startedAt);
 }
 

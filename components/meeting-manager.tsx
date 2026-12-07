@@ -23,7 +23,8 @@ export function MeetingManager({
 
   const loadBookings = useCallback(async () => {
     try {
-      const response = await fetch("/api/bookings");
+      // Host view: full records (name, email, questions, code).
+      const response = await fetch("/api/bookings?view=host");
       const body = await response.json().catch(() => null);
       if (response.ok && Array.isArray(body)) {
         setBookings(body);

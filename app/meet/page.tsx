@@ -6,7 +6,7 @@ import { Cmd } from "@/components/cmd";
 import { MeetNotepad } from "@/components/meet-notepad";
 import { MeetScheduler } from "@/components/meet-scheduler";
 import { readAvailability } from "@/lib/availability";
-import { readBookings } from "@/lib/bookings";
+import { readPublicBookings } from "@/lib/bookings";
 
 export const metadata: Metadata = {
   title: "Meet Pooja",
@@ -15,8 +15,9 @@ export const metadata: Metadata = {
 async function MeetSection() {
   // Bookings live in Postgres now — always render per request.
   await connection();
+  // Public view: slot/status only — no visitor identity reaches this page.
   const [bookings, availability] = await Promise.all([
-    readBookings(),
+    readPublicBookings(),
     readAvailability(),
   ]);
 

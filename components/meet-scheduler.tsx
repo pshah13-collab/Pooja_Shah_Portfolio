@@ -6,7 +6,7 @@ import { buildSlots, type Slot } from "@/lib/slots";
 import { loadOpenQuestionLines } from "@/lib/notepad";
 import { StatusBanner } from "@/components/status-banner";
 import type { BlockedDay } from "@/lib/availability";
-import type { Booking } from "@/lib/bookings";
+import type { Booking, PublicBooking } from "@/lib/bookings";
 import { SlotList } from "@/components/slot-list";
 import { inputClasses } from "@/lib/ui";
 
@@ -18,7 +18,7 @@ export function MeetScheduler({
   initialBookings,
   initialAvailability,
 }: {
-  initialBookings: Booking[];
+  initialBookings: PublicBooking[];
   initialAvailability: BlockedDay[];
 }) {
   const [slots, setSlots] = useState<Slot[]>(() =>
@@ -53,7 +53,7 @@ export function MeetScheduler({
       const response = await fetch("/api/bookings");
       const body = await response.json().catch(() => null);
       if (response.ok && Array.isArray(body)) {
-        return body as Booking[];
+        return body as PublicBooking[];
       }
       setStatus({ type: "error", text: "error: could not load slots." });
     } catch {
