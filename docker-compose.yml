@@ -17,5 +17,34 @@ services:
       timeout: 5s
       retries: 10
 
+  # One-shot: brings the database up to the latest checked-in migration.
+  migrate:
+    build:
+      context: .
+      target: build
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://portfolio:portfolio@db:5432/portfolio?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # The Next.js app in production mode (standalone output), host port 3001.
+  app:
+    build:
+      context: .
+      target: runner
+    ports:
+      - "3001:3000"
+    environment:
+      DATABASE_URL: postgresql://portfolio:portfolio@db:5432/portfolio?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 volumes:
   portfolio_pgdata:

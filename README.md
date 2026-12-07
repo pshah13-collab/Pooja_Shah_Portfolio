@@ -21,6 +21,14 @@ npm run dev
 
 The checked-in migrations (`prisma/migrations/`) build the full schema from an empty database on their own — verified by replaying them against a virgin database and diffing the result against `prisma/schema.prisma` ("No difference detected"). No manual SQL or repair steps are ever needed.
 
+Prefer to run everything in Docker instead of a local Postgres + dev server? The compose file brings up the whole stack — PostgreSQL, a one-shot migration, and the Next.js app in production mode:
+
+```bash
+docker compose up --build   # app on http://localhost:3001, db on localhost:5433
+```
+
+The `db` service reuses the same `portfolio_pgdata` volume, so data written through the dev server and the containerized app is one and the same.
+
 ### Seed data
 
 `npm run db:seed` fills every model with working examples so no page starts empty:
