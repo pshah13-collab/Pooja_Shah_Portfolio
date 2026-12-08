@@ -341,15 +341,24 @@ export function MeetScheduler({
                 <label htmlFor="meet-topic" className="mb-1.5 block text-xs text-foreground/60">
                   what should we talk about?
                 </label>
-                <textarea
+                <select
                   id="meet-topic"
                   name="topic"
                   required
-                  maxLength={300}
-                  rows={2}
-                  placeholder="roles, my projects, your team..."
-                  className={`${inputClasses} resize-y`}
-                />
+                  defaultValue=""
+                  className={inputClasses}
+                >
+                  <option value="" disabled>
+                    pick one…
+                  </option>
+                  <option value="Profile">profile</option>
+                  <option value="Projects">projects</option>
+                  <option value="Internships & careers">internships & careers</option>
+                  <option value="Resume feedback">resume feedback</option>
+                  <option value="AI / data work">ai / data work</option>
+                  <option value="Collaboration">collaboration</option>
+                  <option value="Other">other</option>
+                </select>
               </div>
               <div>
                 <label htmlFor="meet-questions" className="mb-1.5 block text-xs text-foreground/60">
