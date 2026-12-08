@@ -40,6 +40,9 @@ model Booking {
   topic          String
   slot           DateTime
   status         BookingStatus @default(requested)
+  // Video-call URL the host sets after confirming. Shown only to the
+  // booking's code-holder, and only while the booking is confirmed.
+  link           String?
   // Many-to-one: every booking belongs to exactly one visitor (required FK).
   // A visitor with bookings cannot be deleted (RESTRICT) — remove their
   // bookings first. One visitor has many bookings.

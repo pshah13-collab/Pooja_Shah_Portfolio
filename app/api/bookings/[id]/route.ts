@@ -105,6 +105,50 @@ export async function PUT(request: Request, { params }: Params) {
     patch.status = fields.status;
   }
 
+  if (fields.link !== undefined) {
+    // Host-set video-call URL. Empty string or null clears it; anything
+    // else must be a real http(s) URL.
+    if (visitorCode) {
+      return respond(request, NextResponse.json(
+        { error: "error: the call link can only be set by the host." },
+        { status: 403 },
+      ), startedAt);
+    }
+    const raw = fields.link;
+    if (raw === null || raw === "") {
+      patch.link = null;
+    } else if (typeof raw === "string") {
+      const text = raw.trim();
+      if (text.length > 500) {
+        return respond(request, NextResponse.json(
+          { error: "error: link must be at most 500 characters." },
+          { status: 400 },
+        ), startedAt);
+      }
+      let parsed: URL;
+      try {
+        parsed = new URL(text);
+      } catch {
+        return respond(request, NextResponse.json(
+          { error: "error: link must be a valid http(s) URL." },
+          { status: 400 },
+        ), startedAt);
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return respond(request, NextResponse.json(
+          { error: "error: link must start with http:// or https://." },
+          { status: 400 },
+        ), startedAt);
+      }
+      patch.link = text;
+    } else {
+      return respond(request, NextResponse.json(
+        { error: "error: link must be a URL string or null to clear it." },
+        { status: 400 },
+      ), startedAt);
+    }
+  }
+
   if (Object.keys(patch).length === 0) {
     return respond(request, NextResponse.json(
       { error: "error: nothing to update." },

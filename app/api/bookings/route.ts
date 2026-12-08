@@ -6,6 +6,7 @@ import {
   isSlotTaken,
   readBookings,
   readPublicBookings,
+  sanitizeForVisitor,
 } from "@/lib/bookings";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -48,7 +49,9 @@ export async function GET(request: Request) {
         { status: 404 },
       ), startedAt);
     }
-    return respond(request, NextResponse.json(booking), startedAt);
+    // The code-holder's own record — with the video-call link only once
+    // the booking is confirmed.
+    return respond(request, NextResponse.json(sanitizeForVisitor(booking)), startedAt);
   }
 
   // Public list: slot/status only, no visitor identity. The host view

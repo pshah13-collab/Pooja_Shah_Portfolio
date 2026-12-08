@@ -3,6 +3,84 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BlockedDay } from "@/lib/availability";
 import type { Booking } from "@/lib/bookings";
+
+function MeetingLinkEditor({
+  booking,
+  onSaved,
+}: {
+  booking: Booking;
+  onSaved: () => Promise<void>;
+}) {
+  const [value, setValue] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const draft = value ?? booking.link ?? "";
+
+  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setSaved(false);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/bookings/${encodeURIComponent(booking.id)}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ link: draft.trim() === "" ? null : draft.trim() }),
+        },
+      );
+      if (response.ok) {
+        setValue(null);
+        setSaved(true);
+        await onSaved();
+      } else {
+        const body = await response.json().catch(() => null);
+        setError(body?.error ?? `error: failed with status ${response.status}.`);
+      }
+    } catch {
+      setError("error: could not reach /api/bookings. is the server running?");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSave} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+      <label className="text-foreground/50">call link:</label>
+      <input
+        value={draft}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setSaved(false);
+          setError(null);
+        }}
+        placeholder="https://meet.google.com/…"
+        className="w-56 rounded-md border border-accent/20 bg-black/40 px-2 py-1 text-foreground/80 focus:border-accent/60 focus:outline-none"
+      />
+      <button
+        type="submit"
+        disabled={busy}
+        className="text-accent-bright transition-colors hover:text-accent disabled:opacity-50"
+      >
+        [ save ]
+      </button>
+      {saved && <span className="text-highlight">✔ saved</span>}
+      {error && <span className="text-highlight">{error}</span>}
+      {booking.link && !saved && !error && (
+        <a
+          href={booking.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-foreground/40 underline underline-offset-2 hover:text-accent"
+        >
+          open ↗
+        </a>
+      )}
+    </form>
+  );
+}
 import { StatusBanner } from "@/components/status-banner";
 
 type Status = { type: "success" | "error"; text: string } | null;
@@ -344,6 +422,7 @@ export function MeetingManager({
                     [ rm ]
                   </button>
                 </div>
+                <MeetingLinkEditor booking={booking} onSaved={loadBookings} />
               </li>
             ))}
           </ul>

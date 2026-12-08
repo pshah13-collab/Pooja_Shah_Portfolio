@@ -41,21 +41,25 @@ function ptSlotInstant(dayISO: string, h: number, m: number): Date | null {
 export function buildSlots(
   taken: Set<string>,
   blockedDays: Set<string> = new Set(),
+  weeks = 3,
 ): Slot[] {
   const slots: Slot[] = [];
+  const target = Math.min(Math.max(weeks, 1), 8) * 10;
   // Anchor the day iteration to PT so "tomorrow" means the host's tomorrow.
   const anchor = new Intl.DateTimeFormat("en-CA", {
     timeZone: HOST_TIME_ZONE,
   }).format(new Date());
   const day = new Date(Date.parse(`${anchor}T12:00:00-08:00`));
-  while (slots.length < 10) {
+  let scanned = 0;
+  while (slots.length < target && scanned < 60) {
+    scanned += 1;
     day.setUTCDate(day.getUTCDate() + 1);
     const dayISO = ptDayKey(day);
     const weekday = day.getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
     if (blockedDays.has(dayISO)) continue;
     for (const [h, m] of SLOT_TIMES) {
-      if (slots.length >= 10) break;
+      if (slots.length >= target) break;
       const slot = ptSlotInstant(dayISO, h, m);
       if (!slot) continue;
       if (slot.getTime() < Date.now() + 2 * 60 * 60 * 1000) continue;

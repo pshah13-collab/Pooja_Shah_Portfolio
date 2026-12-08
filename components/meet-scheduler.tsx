@@ -41,6 +41,7 @@ export function MeetScheduler({
   const [rescheduling, setRescheduling] = useState(false);
   const [notepadDraft, setNotepadDraft] = useState("");
   const [copied, setCopied] = useState(false);
+  const [extended, setExtended] = useState(false);
 
   function handleCopyCode(code: string) {
     navigator.clipboard
@@ -97,9 +98,9 @@ export function MeetScheduler({
       const taken = new Set(
         list.filter((b) => b.status !== "declined").map((b) => b.slot),
       );
-      setSlots(buildSlots(taken, blocked));
+      setSlots(buildSlots(taken, blocked, extended ? 6 : 3));
     }
-  }, [loadActive]);
+  }, [loadActive, extended]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -285,6 +286,15 @@ export function MeetScheduler({
             }}
           />
         </div>
+        {slots.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setExtended((value) => !value)}
+            className="mt-3 text-sm text-accent-bright transition-colors hover:text-accent"
+          >
+            [{extended ? " back to 3 weeks " : " show 3 more weeks "}]
+          </button>
+        )}
       </div>
 
       {selected && (
@@ -425,6 +435,19 @@ export function MeetScheduler({
               {copied ? "[ copied ✓ ]" : "[ copy ]"}
             </button>
           </p>
+          {confirmed.status === "confirmed" && confirmed.link && (
+            <p className="mt-2 text-sm">
+              <a
+                href={confirmed.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent-bright underline underline-offset-4 transition-colors hover:text-accent"
+              >
+                join the call ↗
+              </a>
+              <span className="text-foreground/50"> — the link for this meeting</span>
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -434,6 +457,7 @@ export function MeetScheduler({
                   slot: confirmed.slot,
                   topic: confirmed.topic,
                   code: confirmed.code,
+                  link: confirmed.status === "confirmed" ? confirmed.link : undefined,
                 })
               }
               className="rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm text-accent-bright transition-colors hover:bg-accent/20"
@@ -445,6 +469,7 @@ export function MeetScheduler({
                 slot: confirmed.slot,
                 topic: confirmed.topic,
                 code: confirmed.code,
+                link: confirmed.status === "confirmed" ? confirmed.link : undefined,
               })}
               target="_blank"
               rel="noopener noreferrer"
@@ -493,6 +518,18 @@ export function MeetScheduler({
                 })}{" "}
                 · status: {managed.status}
               </p>
+              {managed.status === "confirmed" && managed.link && (
+                <p>
+                  <a
+                    href={managed.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent-bright underline underline-offset-4 transition-colors hover:text-accent"
+                  >
+                    join the call ↗
+                  </a>
+                </p>
+              )}
               <div className="flex gap-3 text-xs">
                 <button
                   type="button"
@@ -518,6 +555,7 @@ export function MeetScheduler({
                       slot: managed.slot,
                       topic: managed.topic,
                       code: managed.code,
+                      link: managed.status === "confirmed" ? managed.link : undefined,
                     })
                   }
                   className="text-accent-bright transition-colors hover:text-accent"
@@ -529,6 +567,7 @@ export function MeetScheduler({
                     slot: managed.slot,
                     topic: managed.topic,
                     code: managed.code,
+                    link: managed.status === "confirmed" ? managed.link : undefined,
                   })}
                   target="_blank"
                   rel="noopener noreferrer"

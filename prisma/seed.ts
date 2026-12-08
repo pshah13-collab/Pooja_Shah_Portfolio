@@ -53,6 +53,7 @@ async function main() {
             company: "Example Labs",
             slot: futureSlot(3, 17),
             status: "confirmed",
+            link: "https://meet.google.com/seed-demo-call",
             askedQuestions: {
               create: [
                 { text: "Which project are you proudest of, and why?" },

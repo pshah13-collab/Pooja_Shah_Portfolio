@@ -24,6 +24,9 @@ export type Booking = {
   topic: string;
   slot: string;
   status: BookingStatus;
+  // Video-call URL — host-set. Only surfaced to the code-holder once the
+  // booking is confirmed (see sanitizeForVisitor).
+  link?: string | null;
   createdAt: string;
   visitor: VisitorInfo;
   askedQuestions: QuestionInfo[];
@@ -72,6 +75,7 @@ function toBooking(row: BookingRow): Booking {
     topic: row.topic,
     slot: row.slot.toISOString(),
     status: row.status,
+    link: row.link ?? undefined,
     createdAt: row.createdAt.toISOString(),
     visitor: {
       id: row.visitor.id,
@@ -84,6 +88,13 @@ function toBooking(row: BookingRow): Booking {
       askedAt: q.createdAt.toISOString(),
     })),
   };
+}
+
+/** What the booking's code-holder may see: full record, but the video-call
+ * link only once the host has confirmed the booking. */
+export function sanitizeForVisitor(booking: Booking): Booking {
+  if (booking.status === "confirmed") return booking;
+  return { ...booking, link: undefined };
 }
 
 /** "- question" draft lines → individual question texts. */
@@ -180,7 +191,9 @@ export async function appendBooking(input: BookingInput): Promise<Booking> {
 
 export async function updateBooking(
   id: string,
-  patch: Partial<Pick<Booking, "company" | "topic" | "slot" | "status">>,
+  patch: Partial<
+    Pick<Booking, "company" | "topic" | "slot" | "status" | "link">
+  >,
 ): Promise<Booking | undefined> {
   try {
     const row = await prisma.booking.update({
@@ -190,6 +203,7 @@ export async function updateBooking(
         ...(patch.topic !== undefined ? { topic: patch.topic } : {}),
         ...(patch.slot !== undefined ? { slot: new Date(patch.slot) } : {}),
         ...(patch.status !== undefined ? { status: patch.status } : {}),
+        ...(patch.link !== undefined ? { link: patch.link } : {}),
       },
       include: bookingInclude,
     });

@@ -3,6 +3,7 @@ export function googleCalendarUrl(booking: {
   slot: string;
   topic: string;
   code: string;
+  link?: string | null;
 }): string {
   const start = new Date(booking.slot);
   const end = new Date(start.getTime() + 15 * 60 * 1000);
@@ -14,7 +15,7 @@ export function googleCalendarUrl(booking: {
     text: `Coffee chat with Pooja Shah — ${booking.topic}`,
     dates: `${fmt(start)}/${fmt(end)}`,
     details: `15-min video call. booking code: ${booking.code} (reschedule or cancel from the /meet page).`,
-    location: "video call — link sent after confirmation",
+    location: booking.link ?? "video call — link sent after confirmation",
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -24,6 +25,7 @@ export function downloadIcs(booking: {
   slot: string;
   topic: string;
   code: string;
+  link?: string | null;
 }): void {
   const fmt = (date: Date): string =>
     date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -46,7 +48,9 @@ export function downloadIcs(booking: {
     `DESCRIPTION:15-min video call. booking code: ${escape(
       booking.code,
     )} (reschedule or cancel anytime). topic: ${escape(booking.topic)}`,
-    "LOCATION:video call — link sent after confirmation",
+    `LOCATION:${escape(
+      booking.link ?? "video call — link sent after confirmation",
+    )}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");
