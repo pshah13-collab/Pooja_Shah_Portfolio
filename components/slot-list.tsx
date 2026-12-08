@@ -1,6 +1,10 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import type { Slot } from "@/lib/slots";
+import { HOST_TIME_ZONE } from "@/lib/slots";
+
+const subscribe = () => () => {};
 
 export function SlotList({
   slots,
@@ -13,6 +17,15 @@ export function SlotList({
   onSelect: (iso: string) => void;
   emptyText?: string;
 }) {
+  // The visitor's timezone only exists on the client: null on the server
+  // snapshot (and during hydration), the real zone afterwards — no mismatch.
+  const visitorZone = useSyncExternalStore(
+    subscribe,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => null,
+  );
+  const showLocalTime = Boolean(visitorZone && visitorZone !== HOST_TIME_ZONE);
+
   if (slots.length === 0) {
     return <p className="text-sm text-foreground/50">{emptyText}</p>;
   }
@@ -31,6 +44,17 @@ export function SlotList({
           }`}
         >
           {slot.label}
+          {showLocalTime && (
+            <span className="block text-xs text-foreground/40">
+              ={" "}
+              {new Date(slot.iso).toLocaleString("en-US", {
+                weekday: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              })}{" "}
+              your time
+            </span>
+          )}
         </button>
       ))}
     </div>

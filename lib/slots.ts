@@ -1,9 +1,41 @@
 export type Slot = { iso: string; label: string };
 
-export function localDayKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate(),
-  ).padStart(2, "0")}`;
+/** Host timezone: slots are anchored to 12:30 / 17:30 PT regardless of
+ * where the visitor browses from. */
+export const HOST_TIME_ZONE = "America/Los_Angeles";
+
+const SLOT_TIMES: [number, number][] = [
+  [12, 30],
+  [17, 30],
+];
+
+/** YYYY-MM-DD of the instant in the host's timezone — matches the admin's
+ * blocked-day dates. */
+function ptDayKey(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: HOST_TIME_ZONE,
+  }).format(date);
+}
+
+/** The UTC instant whose wall-clock time in PT is h:m on dayISO. DST-safe:
+ * try both standard and daylight offsets, keep the one that round-trips. */
+function ptSlotInstant(dayISO: string, h: number, m: number): Date | null {
+  const hh = String(h).padStart(2, "0");
+  const mm = String(m).padStart(2, "0");
+  for (const offset of ["-08:00", "-07:00"]) {
+    const candidate = new Date(Date.parse(`${dayISO}T${hh}:${mm}:00${offset}`));
+    if (Number.isNaN(candidate.getTime())) continue;
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: HOST_TIME_ZONE,
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(candidate);
+    const gotH = Number(parts.find((p) => p.type === "hour")?.value);
+    const gotM = Number(parts.find((p) => p.type === "minute")?.value);
+    if (gotH === h && gotM === m) return candidate;
+  }
+  return null;
 }
 
 export function buildSlots(
@@ -11,24 +43,24 @@ export function buildSlots(
   blockedDays: Set<string> = new Set(),
 ): Slot[] {
   const slots: Slot[] = [];
-  const day = new Date();
-  day.setHours(0, 0, 0, 0);
-  const times: [number, number][] = [
-    [12, 30],
-    [17, 30],
-  ];
+  // Anchor the day iteration to PT so "tomorrow" means the host's tomorrow.
+  const anchor = new Intl.DateTimeFormat("en-CA", {
+    timeZone: HOST_TIME_ZONE,
+  }).format(new Date());
+  const day = new Date(Date.parse(`${anchor}T12:00:00-08:00`));
   while (slots.length < 10) {
-    day.setDate(day.getDate() + 1);
-    const weekday = day.getDay();
+    day.setUTCDate(day.getUTCDate() + 1);
+    const dayISO = ptDayKey(day);
+    const weekday = day.getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
-    for (const [h, m] of times) {
+    if (blockedDays.has(dayISO)) continue;
+    for (const [h, m] of SLOT_TIMES) {
       if (slots.length >= 10) break;
-      const slot = new Date(day);
-      slot.setHours(h, m, 0, 0);
+      const slot = ptSlotInstant(dayISO, h, m);
+      if (!slot) continue;
       if (slot.getTime() < Date.now() + 2 * 60 * 60 * 1000) continue;
       const iso = slot.toISOString();
       if (taken.has(iso)) continue;
-      if (blockedDays.has(localDayKey(slot))) continue;
       slots.push({
         iso,
         label: slot.toLocaleString("en-US", {
@@ -37,6 +69,7 @@ export function buildSlots(
           day: "numeric",
           hour: "numeric",
           minute: "2-digit",
+          timeZone: HOST_TIME_ZONE,
           timeZoneName: "short",
         }),
       });

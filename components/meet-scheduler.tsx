@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { downloadIcs } from "@/lib/calendar-ics";
+import { downloadIcs, googleCalendarUrl } from "@/lib/calendar-ics";
 import { buildSlots, type Slot } from "@/lib/slots";
 import { loadOpenQuestionLines } from "@/lib/notepad";
 import { StatusBanner } from "@/components/status-banner";
@@ -40,6 +40,20 @@ export function MeetScheduler({
   const [managed, setManaged] = useState<Booking | null>(null);
   const [rescheduling, setRescheduling] = useState(false);
   const [notepadDraft, setNotepadDraft] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  function handleCopyCode(code: string) {
+    navigator.clipboard
+      .writeText(code)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => setStatus({
+        type: "error",
+        text: "error: could not copy — select the code manually.",
+      }));
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -401,23 +415,44 @@ export function MeetScheduler({
           <p className="mt-2 text-sm text-foreground/70">
             save this code — it&apos;s how you reschedule or cancel:
           </p>
-          <p className="mt-1 font-mono text-2xl tracking-[0.3em] text-accent-bright">
+          <p className="mt-1 flex items-center gap-3 font-mono text-2xl tracking-[0.3em] text-accent-bright">
             {confirmed.code}
+            <button
+              type="button"
+              onClick={() => handleCopyCode(confirmed.code)}
+              className="font-sans text-xs tracking-normal text-foreground/60 transition-colors hover:text-accent-bright"
+            >
+              {copied ? "[ copied ✓ ]" : "[ copy ]"}
+            </button>
           </p>
-          <button
-            type="button"
-            onClick={() =>
-              downloadIcs({
-                id: confirmed.id,
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                downloadIcs({
+                  id: confirmed.id,
+                  slot: confirmed.slot,
+                  topic: confirmed.topic,
+                  code: confirmed.code,
+                })
+              }
+              className="rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm text-accent-bright transition-colors hover:bg-accent/20"
+            >
+              download calendar invite (.ics)
+            </button>
+            <a
+              href={googleCalendarUrl({
                 slot: confirmed.slot,
                 topic: confirmed.topic,
                 code: confirmed.code,
-              })
-            }
-            className="mt-3 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm text-accent-bright transition-colors hover:bg-accent/20"
-          >
-            download calendar invite (.ics)
-          </button>
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm text-accent-bright transition-colors hover:bg-accent/20"
+            >
+              add to google calendar ↗
+            </a>
+          </div>
         </div>
       )}
 
@@ -489,6 +524,18 @@ export function MeetScheduler({
                 >
                   [ .ics ]
                 </button>
+                <a
+                  href={googleCalendarUrl({
+                    slot: managed.slot,
+                    topic: managed.topic,
+                    code: managed.code,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent-bright transition-colors hover:text-accent"
+                >
+                  [ gcal ↗ ]
+                </a>
               </div>
               {rescheduling && (
                 <div className="pt-2">

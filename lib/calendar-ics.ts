@@ -1,3 +1,24 @@
+/** One-click "Add to Google Calendar" — pre-filled event template. */
+export function googleCalendarUrl(booking: {
+  slot: string;
+  topic: string;
+  code: string;
+}): string {
+  const start = new Date(booking.slot);
+  const end = new Date(start.getTime() + 15 * 60 * 1000);
+  const fmt = (date: Date): string =>
+    date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `Coffee chat with Pooja Shah — ${booking.topic}`,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    details: `15-min video call. booking code: ${booking.code} (reschedule or cancel from the /meet page).`,
+    location: "video call — link sent after confirmation",
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 export function downloadIcs(booking: {
   id: string;
   slot: string;
