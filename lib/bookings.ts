@@ -137,6 +137,20 @@ export async function getBookingByCode(code: string): Promise<Booking | undefine
   return row ? toBooking(row) : undefined;
 }
 
+/** All of a visitor's non-declined bookings — used by the "resend my code"
+ * email flow. Email is unique per visitor, so this never crosses accounts. */
+export async function readBookingsByEmail(email: string): Promise<Booking[]> {
+  const rows = await prisma.booking.findMany({
+    where: {
+      status: { not: "declined" },
+      visitor: { email: { equals: email.trim(), mode: "insensitive" } },
+    },
+    orderBy: [{ slot: "asc" }],
+    include: bookingInclude,
+  });
+  return rows.map(toBooking);
+}
+
 export async function isSlotTaken(slot: string, ignoreId?: string): Promise<boolean> {
   const count = await prisma.booking.count({
     where: {

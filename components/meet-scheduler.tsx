@@ -42,6 +42,45 @@ export function MeetScheduler({
   const [notepadDraft, setNotepadDraft] = useState("");
   const [copied, setCopied] = useState(false);
   const [extended, setExtended] = useState(false);
+  const [resendEmail, setResendEmail] = useState("");
+
+  async function handleResendCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const email = resendEmail.trim();
+    if (!email) {
+      setStatus({ type: "error", text: "error: enter the email you booked with." });
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await fetch("/api/bookings/resend-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const body = await response.json().catch(() => null);
+      if (response.ok) {
+        setResendEmail("");
+        setStatus({
+          type: "success",
+          text: "✔ if a booking exists for that email, its codes are on the way — check your inbox.",
+        });
+      } else {
+        setStatus({
+          type: "error",
+          text: body?.error ?? `error: request failed with status ${response.status}.`,
+        });
+      }
+    } catch {
+      setStatus({
+        type: "error",
+        text: "error: could not reach /api/bookings. is the server running?",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function handleCopyCode(code: string) {
     navigator.clipboard
@@ -501,6 +540,31 @@ export function MeetScheduler({
               className="shrink-0 rounded-md border border-accent/40 bg-accent/10 px-4 py-2 text-sm text-accent-bright transition-colors hover:bg-accent/20 disabled:opacity-50"
             >
               find
+            </button>
+          </form>
+
+          <form
+            onSubmit={handleResendCode}
+            className="mt-3 flex flex-wrap items-center gap-2"
+            noValidate
+          >
+            <span className="text-xs text-foreground/40">
+              forgot your code?
+            </span>
+            <input
+              type="email"
+              value={resendEmail}
+              onChange={(e) => setResendEmail(e.target.value)}
+              placeholder="the email you booked with"
+              className={`${inputClasses} max-w-56 text-xs`}
+              maxLength={200}
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="shrink-0 text-xs text-accent-bright transition-colors hover:text-accent disabled:opacity-50"
+            >
+              [ resend code ]
             </button>
           </form>
 

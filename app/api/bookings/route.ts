@@ -8,6 +8,7 @@ import {
   readPublicBookings,
   sanitizeForVisitor,
 } from "@/lib/bookings";
+import { sendBookingConfirmation } from "@/lib/email";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_NAME = 100;
@@ -177,6 +178,10 @@ export async function POST(request: Request) {
       questions,
       slot,
     });
+    if (booking) {
+      // Best-effort confirmation email — never blocks or fails the booking.
+      await sendBookingConfirmation(email.text, name.text, booking);
+    }
     return respond(request, NextResponse.json(booking, { status: 201 }), startedAt);
   } catch {
     return respond(request, NextResponse.json(

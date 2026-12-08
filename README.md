@@ -38,6 +38,8 @@ The only required environment variable is `DATABASE_URL` — the PostgreSQL conn
 | Variable | Purpose | Safe local value |
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string (app + Prisma CLI) | `postgresql://portfolio:portfolio@localhost:5433/portfolio?schema=public` |
+| `RESEND_API_KEY` | Booking emails (confirmation + "resend my code") via [Resend](https://resend.com). Optional — without it bookings still work and emails are skipped with a log line | create a free API key at resend.com |
+| `EMAIL_FROM` | From-address for those emails | `onboarding@resend.dev` (Resend's test sender — only delivers to your own Resend account email; verify a domain to email real visitors) |
 
 Its `portfolio:portfolio` credentials and `portfolio` database name must match the `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` values in `docker-compose.yml`; `5433` is the host port published there. Inside the compose stack the app instead connects to `postgresql://portfolio:portfolio@db:5432/portfolio` — the service hostname `db` on Postgres's internal port — which is why no `.env` is needed in containers.
 

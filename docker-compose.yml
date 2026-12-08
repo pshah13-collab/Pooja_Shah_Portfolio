@@ -39,6 +39,10 @@ services:
       - "3001:3000"
     environment:
       DATABASE_URL: postgresql://portfolio:portfolio@db:5432/portfolio?schema=public
+      # Optional booking-email config — set RESEND_API_KEY in your shell or
+      # a .env file next to docker-compose.yml to enable emails.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-onboarding@resend.dev}
     depends_on:
       db:
         condition: service_healthy
