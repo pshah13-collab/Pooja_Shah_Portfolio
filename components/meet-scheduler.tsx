@@ -7,7 +7,7 @@ import { loadOpenQuestionLines } from "@/lib/notepad";
 import { StatusBanner } from "@/components/status-banner";
 import type { BlockedDay } from "@/lib/availability";
 import type { Booking, PublicBooking } from "@/lib/bookings";
-import { SlotList } from "@/components/slot-list";
+import { SlotCalendar } from "@/components/slot-calendar";
 import { inputClasses } from "@/lib/ui";
 
 type Status = { type: "success" | "error"; text: string } | null;
@@ -277,7 +277,7 @@ export function MeetScheduler({
       <div>
         <p className={stepLabel}>step 1 · pick a time</p>
         <div className="mt-3">
-          <SlotList
+          <SlotCalendar
             slots={slots}
             selected={selected}
             onSelect={(iso) => {
@@ -578,7 +578,7 @@ export function MeetScheduler({
               </div>
               {rescheduling && (
                 <div className="pt-2">
-                  <SlotList slots={slots} onSelect={handleReschedule} />
+                  <SlotCalendar slots={slots} onSelect={handleReschedule} />
                 </div>
               )}
             </div>

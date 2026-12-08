@@ -11,7 +11,7 @@ const SLOT_TIMES: [number, number][] = [
 
 /** YYYY-MM-DD of the instant in the host's timezone — matches the admin's
  * blocked-day dates. */
-function ptDayKey(date: Date): string {
+export function ptDayKey(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: HOST_TIME_ZONE,
   }).format(date);
