@@ -386,16 +386,16 @@ export function MeetScheduler({
               </div>
               <div>
                 <label htmlFor="meet-questions" className="mb-1.5 block text-xs text-foreground/60">
-                  questions to bring <span className="text-foreground/40">(optional — prefilled from your notepad)</span>:
+                  ask me anything <span className="text-foreground/40">(optional)</span>:
                 </label>
-                <textarea
+                <input
                   id="meet-questions"
                   name="questions"
-                  maxLength={1000}
-                  rows={3}
-                  defaultValue={notepadDraft}
-                  placeholder="- ask about Tokenly"
-                  className={`${inputClasses} resize-y`}
+                  type="text"
+                  maxLength={200}
+                  defaultValue={notepadDraft.split("\n")[0]?.slice(0, 200) || ""}
+                  placeholder="e.g. how did you move from ISBA into data?"
+                  className={inputClasses}
                 />
               </div>
               <button

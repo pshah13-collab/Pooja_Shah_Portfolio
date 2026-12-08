@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MiniTerminal } from "@/components/mini-terminal";
 import { Cmd } from "@/components/cmd";
 
@@ -32,10 +33,29 @@ export default function Home() {
         </a>
       </div>
 
+      <div className="mt-4">
+        <Cmd>./book-a-coffee-chat</Cmd>
+        <Link
+          href="/meet"
+          className="inline-flex flex-wrap items-baseline gap-x-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm transition-colors hover:border-accent/70 hover:bg-accent/20"
+        >
+          <span className="text-accent-bright" aria-hidden>
+            -rwxr-xr-x
+          </span>
+          <span className="font-medium text-accent-bright transition-colors hover:text-accent">
+            book a coffee chat with me ↗
+          </span>
+        </Link>
+        <p className="mt-2 text-xs text-foreground/40">
+          15 minutes, video call — pick a slot, no email thread required.
+        </p>
+      </div>
+
       <div className="mt-10 sm:mt-14">
         <p className="mb-3 text-sm text-foreground/50">
           <span className="text-accent-bright">tip:</span> an interactive
-          terminal lives below — type <span className="text-accent">help</span>
+          terminal lives below — type <span className="text-accent">help</span>{" "}
+          (or <span className="text-accent">meet</span> to book a chat)
         </p>
         <MiniTerminal />
       </div>
