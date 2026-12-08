@@ -29,7 +29,7 @@ Prefer to run everything in Docker instead of a local Postgres + dev server? The
 docker compose up --build   # app on http://localhost:3001, db on localhost:5433
 ```
 
-The `db` service reuses the same project volume (`my-portfolio_portfolio_pgdata`), so data written through the dev server and the containerized app is one and the same, and it survives `docker compose down`/`up` cycles.
+The `db` service reuses the same project volume (`my-portfolio_portfolio_pgdata`), so data written through the dev server and the containerized app is one and the same, and it survives `docker compose down`/`up` cycles. Clones in other directories are fully isolated: each compose project gets its own `db` container and its own `<project>_portfolio_pgdata` volume, so a test clone can never touch another clone's data.
 
 ### Environment variables and local URLs
 
